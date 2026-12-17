@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>LOVE 3D ASCII</title>
+<meta name="claude:search" content="Animasi ASCII art hati 3D berwarna merah yang berputar. Bentuk hati disusun dari huruf kata LOVE dengan shading terang-gelap agar terlihat tiga dimensi. Mirip heart ASCII art atau donut.c versi hati.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#07020a}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#ff6b7d}
+canvas{max-width:100%}
+p{margin:8px 0 0;font-size:13px;opacity:.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p>Sentuh / geser untuk mengubah kecepatan putar</p>
+<script>
+const COLS=84, ROWS=46, WORD="LOVE";
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W,cw,ch;
+function resize(){
+  W=Math.min(window.innerWidth-16,760);
+  cw=W/COLS; ch=cw*2;
+  cv.width=W; cv.height=ch*ROWS;
+  ctx.font='bold '+(cw*1.55)+'px "Courier New",monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+}
+resize(); addEventListener('resize',resize);
+
+function f(x,y,z){
+  const a=x*x+2.25*y*y+z*z-1;
+  return a*a*a-x*x*z*z*z-0.1125*y*y*z*z*z;
+}
+let angle=0, speed=0.018;
+let lastX=null;
+cv.addEventListener('pointermove',e=>{
+  if(lastX!==null) speed=Math.max(-0.1,Math.min(0.1,speed+(e.clientX-lastX)*0.0004));
+  lastX=e.clientX;
+});
+cv.addEventListener('pointerleave',()=>lastX=null);
+
+const L=(()=>{const v=[0.3,-0.6,0.7],n=Math.hypot(...v);return v.map(a=>a/n)})();
+
+function frame(t){
+  angle+=speed;
+  const c=Math.cos(angle), s=Math.sin(angle);
+  const pulse=1+0.04*Math.sin(t/260);
+  ctx.fillStyle='#07020a'; ctx.fillRect(0,0,cv.width,cv.height);
+  for(let j=0;j<ROWS;j++){
+    const sz=(0.5-(j+0.5)/ROWS)*3.29*pulse+0.1;
+    for(let i=0;i<COLS;i++){
+      const sx=((i+0.5)/COLS-0.5)*3.0*pulse;
+      let hit=false, hd=0;
+      for(let d=-1.3; d<1.3; d+=0.03){
+        const x=sx*c-d*s, y=sx*s+d*c;
+        if(f(x,y,sz)<=0){hit=true;hd=d;break;}
+      }
+      if(!hit) continue;
+      const x=sx*c-hd*s, y=sx*s+hd*c, e=0.01;
+      let gx=f(x+e,y,sz)-f(x-e,y,sz);
+      let gy=f(x,y+e,sz)-f(x,y-e,sz);
+      let gz=f(x,y,sz+e)-f(x,y,sz-e);
+      // normal is gradient (points outward); rotate back to world
+      let nx=gx*c+gy*s, nd=-gx*s+gy*c, nz=gz;
+      const m=Math.hypot(nx,nd,nz)||1; nx/=m; nd/=m; nz/=m;
+      let b=Math.max(0,nx*L[0]+nd*L[1]+nz*L[2]);
+      const rim=Math.pow(1-Math.abs(nd),2)*0.15;
+      b=Math.min(1,0.18+0.82*b+rim);
+      const light=14+50*b;
+      ctx.fillStyle='hsl(352,'+(85+10*b)+'%,'+light+'%)';
+      ctx.fillText(WORD[(i+j)%WORD.length],(i+0.5)*cw,(j+0.5)*ch);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
